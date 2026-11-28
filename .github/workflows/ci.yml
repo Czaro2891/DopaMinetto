@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: magdalena
+          POSTGRES_PASSWORD: ci-password
+          POSTGRES_DB: dopaminetto_int_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U magdalena -d dopaminetto_int_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      DATABASE_URL: postgresql://magdalena:ci-password@127.0.0.1:5432/dopaminetto_int_ci
+      KSEF_ISOLATED_TEST: "yes"
+      PORT: "3000"
+      ALLOW_KSEF_SEND: "false"
+      OPENAI_API_KEY: ""
+      OPENROUTER_API_KEY: ""
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: npx drizzle-kit migrate
+      - run: psql "$DATABASE_URL" -c "insert into app_users(id, full_name, password_hash) values (1, 'Test User', 'unused'); insert into company_settings(id) values (1);"
+      - run: npx next typegen
+      - run: npm exec tsc -- --noEmit --pretty false
+      - run: npm run test:unit
+      - run: npm run test:ksef
+      - run: |
+          npm run dev -- --port 3000 > /tmp/dopaminetto-ci.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" || true' EXIT
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:3000/ >/dev/null && break; sleep 1; done
+          curl -sf http://127.0.0.1:3000/ >/dev/null || { cat /tmp/dopaminetto-ci.log; exit 1; }
+          npm run test:integration
+      - run: npm run build
