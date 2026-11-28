@@ -3,13 +3,13 @@ services:
     image: postgres:16-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-magdalena}
+      POSTGRES_USER: ${POSTGRES_USER:-dopaminetto}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
-      POSTGRES_DB: ${POSTGRES_DB:-magdalena_ksef}
+      POSTGRES_DB: ${POSTGRES_DB:-dopaminetto}
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-magdalena} -d ${POSTGRES_DB:-magdalena_ksef}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-dopaminetto} -d ${POSTGRES_DB:-dopaminetto}"]
       interval: 5s
       timeout: 5s
       retries: 12
@@ -24,7 +24,7 @@ services:
         condition: service_healthy
     environment:
       NODE_ENV: production
-      DATABASE_URL: postgresql://${POSTGRES_USER:-magdalena}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-magdalena_ksef}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-dopaminetto}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-dopaminetto}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
       KSEF_TOKEN_ENCRYPTION_KEY: ${KSEF_TOKEN_ENCRYPTION_KEY:?Set KSEF_TOKEN_ENCRYPTION_KEY in .env}

@@ -176,7 +176,7 @@ export async function GET(request: Request) {
     invoiceGenerator: { status: "OK", label: "Generator faktur i walidator XSD FA(3)" },
     aiService: {
       status: aiConfigured ? "OK" : "Ostrzeżenie",
-      label: "Asystent FaktuPilot AI",
+      label: "Asystent DopamiNETTO",
       note: aiConfigured ? "OpenRouter / OpenAI aktywne" : "Działa w trybie lokalnym",
     },
     emailService: { status: "Nie skonfigurowano", label: "Powiadomienia e-mail" },
@@ -226,7 +226,7 @@ export async function GET(request: Request) {
         vatExemptionBasis: settings?.vatExemptionBasis || null,
         vatUeStatus: settings?.vatUeStatus || "INACTIVE",
         isComplete,
-        companyName: settings?.companyName || "FaktuPilot",
+        companyName: settings?.companyName || "DopamiNETTO",
         nip: settings?.nip || null,
       },
     },

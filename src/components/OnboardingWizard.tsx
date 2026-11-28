@@ -217,7 +217,7 @@ export function OnboardingWizard({ currentSettings, onClose, onCompleted, notify
       <section className="modal-card modal-large" role="dialog" aria-modal="true" aria-label="Kreator konfiguracji firmy">
         <div className="modal-header">
           <div>
-            <span className="eyebrow">MAGDALENA KSEF AI · KREATOR STARTOWY</span>
+            <span className="eyebrow">DopamiNETTO · KREATOR STARTOWY</span>
             <h2>Konfiguracja profilu działalności</h2>
             <p>5 prostych kroków, aby przygotować Twój system do bezpiecznego fakturowania i KSeF.</p>
           </div>
@@ -267,7 +267,7 @@ export function OnboardingWizard({ currentSettings, onClose, onCompleted, notify
                     <input
                       value={companyName}
                       onChange={(e) => setCompanyName(e.target.value)}
-                      placeholder="np. Magdalena Kowalska Usługi Czystości"
+                      placeholder="np. Firma usługowa"
                       maxLength={180}
                       required
                     />
@@ -311,7 +311,7 @@ export function OnboardingWizard({ currentSettings, onClose, onCompleted, notify
               <div className="wizard-step-content">
                 <div className="wizard-step-header">
                   <h3>Krok 2 z 5: Forma opodatkowania i podatki</h3>
-                  <p>Forma opodatkowania dochodu PIT oraz status podatnika VAT to dwa niezależne ustawienia działalności.</p>
+                  <p>Ustaw formę opodatkowania PIT i status VAT. To dwie osobne decyzje.</p>
                 </div>
 
                 {/* SEKCJA A: PIT */}

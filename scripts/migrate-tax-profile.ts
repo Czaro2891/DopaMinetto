@@ -3,9 +3,10 @@ import dotenv from "dotenv";
 
 dotenv.config();
 
-const client = new Client({
-  connectionString: process.env.DATABASE_URL || "postgresql://magdalena:magdalena_ksef_secure_pass_2026@127.0.0.1:5435/magdalena_ksef",
-});
+const databaseUrl = process.env.DATABASE_URL;
+if (!databaseUrl) throw new Error("DATABASE_URL is required to run this migration.");
+
+const client = new Client({ connectionString: databaseUrl });
 
 async function run() {
   await client.connect();
@@ -18,9 +19,7 @@ async function run() {
   else if (row?.vat_status === "exempt" || row?.vat_status === "EXEMPT") newVatStatus = "EXEMPT";
   else newVatStatus = "UNKNOWN";
 
-  // Zgodnie z wytycznymi dla profilu Magdaleny:
-  // income_tax_form = SCALE
-  // vat_status = UNKNOWN (nieustalony do czasu potwierdzenia)
+  // The migration keeps conservative defaults for a new company profile.
   await client.query(
     `UPDATE company_settings 
      SET income_tax_form = 'SCALE',

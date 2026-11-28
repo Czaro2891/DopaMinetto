@@ -91,10 +91,9 @@ export function OverviewPage({ data, onNavigate, onNewInvoice, onOpenInvoice, on
       {/* 1. Nagłówek Overview */}
       <header className="overview-header">
         <div className="overview-header-left">
-          <span className="overview-eyebrow">DASHBOARD OPERACYJNY</span>
-          <h1>Overview</h1>
+          <h1>Przegląd</h1>
           <p className="overview-subtitle">
-            Twoja firma w jednym miejscu · <b>{data.taxProfile.companyName || "FaktuPilot"}</b>
+            Twoja firma w jednym miejscu · <b>{data.taxProfile.companyName || "DopamiNETTO"}</b>
             {data.taxProfile.nip ? ` (NIP: ${data.taxProfile.nip})` : ""}
           </p>
         </div>
@@ -116,8 +115,8 @@ export function OverviewPage({ data, onNavigate, onNewInvoice, onOpenInvoice, on
         <div className="overview-alert-banner warning" onClick={() => onNavigate("settings")}>
           <div className="alert-icon">⚠️</div>
           <div className="alert-text">
-            <b>Status VAT wymaga weryfikacji</b>
-            <p>Forma PIT została ustalona, ale status podatnika VAT pozostaje niepotwierdzony. Przed zatwierdzeniem faktur potwierdź status w konfiguracji firmy.</p>
+            <b>Potwierdź status VAT w ustawieniach firmy.</b>
+            <p>Możesz zapisać szkic. Zatwierdzenie i wysyłka do KSeF wymagają potwierdzenia statusu VAT.</p>
           </div>
           <button className="button button-small button-ghost">Przejdź do profilu →</button>
         </div>
@@ -189,7 +188,7 @@ export function OverviewPage({ data, onNavigate, onNewInvoice, onOpenInvoice, on
         <button className="quick-action-tile primary" onClick={onNewInvoice}>
           <span className="quick-action-icon">➕</span>
           <div>
-            <b>Wystaw fakturę</b>
+            <b>Nowa faktura</b>
             <small>Otwórz kreator nowego dokumentu</small>
           </div>
         </button>
@@ -268,13 +267,13 @@ export function OverviewPage({ data, onNavigate, onNewInvoice, onOpenInvoice, on
 
         {/* Prawa kolumna: Asystent AI i Panel profilu */}
         <div className="overview-side-col">
-          {/* Asystent FaktuPilot AI */}
+          {/* Asystent DopamiNETTO */}
           <section className="overview-card ai-assistant-widget">
             <div className="card-header">
               <div className="ai-head-brand">
                 <span className="ai-badge-sparkle">✦</span>
                 <div>
-                  <h3>Asystent FaktuPilot AI</h3>
+                  <h3>Asystent DopamiNETTO</h3>
                   <small>Wydawaj polecenia w języku naturalnym</small>
                 </div>
               </div>
@@ -421,7 +420,7 @@ export function OverviewPage({ data, onNavigate, onNewInvoice, onOpenInvoice, on
           <div className="card-header">
             <div>
               <h3>Status systemu</h3>
-              <p className="card-desc">Monitoring usług i integracji FaktuPilot</p>
+              <p className="card-desc">Monitoring usług i integracji DopamiNETTO</p>
             </div>
           </div>
           <div className="health-items-list">

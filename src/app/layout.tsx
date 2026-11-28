@@ -3,9 +3,10 @@ import type { ReactNode } from "react";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "MAGDALENA KSEF AI — faktury pod kontrolą",
+  title: "DopamiNETTO — faktury pod kontrolą",
   description: "Prywatny panel do przygotowywania szkiców faktur, zarządzania kontrahentami i archiwum dokumentów.",
-  applicationName: "MAGDALENA KSEF AI",
+  applicationName: "DopamiNETTO",
+  icons: { icon: "/dopaminetto-logo.png" },
   robots: { index: false, follow: false },
 };
 

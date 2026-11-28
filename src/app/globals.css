@@ -62,7 +62,10 @@ a { color: inherit; }
 
 .app-frame { min-height: 100vh; background: var(--bg); }
 .sidebar { width: 250px; background: var(--surface); border-right: 1px solid var(--line); position: fixed; inset: 0 auto 0 0; z-index: 30; display: flex; flex-direction: column; padding: 22px 15px 17px; }
-.sidebar-brand { display: flex; align-items: center; gap: 10px; padding: 0 9px 22px; font-size: 15px; font-weight: 700; letter-spacing: -.3px; color: var(--ink); }
+.sidebar-brand { display: flex; align-items: center; min-height: 50px; padding: 0 9px 22px; color: var(--ink); }
+.brand-logo { display: block; width: 170px; height: auto; max-height: 52px; object-fit: contain; object-position: left center; }
+.sidebar-brand .brand-logo { width: 178px; max-width: 100%; max-height: 48px; }
+.sidebar-brand-text { display: none !important; color: var(--green); font-size: 16px; font-weight: 800; letter-spacing: -.5px; }
 .brand-mark { width: 33px; height: 33px; border-radius: 11px; display: grid; place-items: center; background: var(--green); color: #fff; font-family: Georgia, serif; font-size: 23px; font-style: italic; line-height: 1; font-weight: 700; box-shadow: 0 4px 10px rgba(54, 93, 73, .16); }
 .sidebar-brand span { line-height: 1.15; }
 .sidebar-brand small { display: block; margin-top: 3px; font-size: 10px; letter-spacing: 1.7px; font-weight: 600; color: var(--green); text-transform: uppercase; }
@@ -448,6 +451,7 @@ a { color: inherit; }
 .auth-page { min-height: 100vh; display: grid; grid-template-columns: minmax(360px, .94fr) 1.06fr; background: var(--surface); }
 .auth-art { min-height: 100vh; padding: 35px 8%; position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; color: white; background: radial-gradient(circle at 80% 76%, rgba(133, 166, 114, .37), transparent 37%), linear-gradient(145deg, #284d39, #355e45 56%, #426849); }
 .auth-brand { display: flex; align-items: center; gap: 11px; position: relative; z-index: 2; font-size: 16px; font-weight: 700; }
+.auth-brand .brand-logo { width: 205px; max-height: 62px; padding: 5px 9px; border-radius: 12px; background: rgba(255, 253, 246, .96); }
 .auth-brand .brand-mark { background: #eff3e3; color: #365d49; width: 37px; height: 37px; }
 .brand-suffix { color: #d4e1cc; font-size: 11px; letter-spacing: 1px; font-weight: 500; }
 .auth-art-copy { position: relative; z-index: 2; max-width: 520px; padding: 25px 0 55px; }
@@ -521,8 +525,11 @@ a { color: inherit; }
   .auth-art { display: none; }
   .auth-side { min-height: 100vh; padding: 25px; }
   .auth-mobile-brand { display: flex; align-items: center; gap: 9px; margin-bottom: 43px; font-size: 14px; font-weight: 700; }
+  .auth-mobile-brand .brand-logo { width: 165px; max-height: 48px; }
   .auth-mobile-brand b { color: var(--green); font-size: 10px; letter-spacing: 1px; }
   .auth-mobile-brand .brand-mark { width: 35px; height: 35px; }
+  .sidebar-brand .brand-logo { display: none; }
+  .sidebar-brand-text { display: inline !important; }
   .auth-overline { margin-bottom: 9px; }
   .auth-name-fields { grid-template-columns: 1fr; gap: 0; }
   .page-content { padding: 18px 13px 35px; }

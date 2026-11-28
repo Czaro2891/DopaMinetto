@@ -235,7 +235,7 @@ async function parseWithAI(message: string): Promise<{ intent: Intent; mode: str
             {
               role: "system",
               content:
-                "Jesteś inteligentnym asystentem w systemie księgowym Magdalena KSeF AI. Rozpoznaj intencję użytkownika (tworzenie faktur, dodawanie kontrahentów, dodawanie usług, oznaczanie jako opłacone, zatwierdzanie, zapytania o KSeF, raporty finansowe itp.) i zwróć poprawny JSON.",
+                "Jesteś inteligentnym asystentem w systemie księgowym DopamiNETTO. Rozpoznaj intencję użytkownika (tworzenie faktur, dodawanie kontrahentów, dodawanie usług, oznaczanie jako opłacone, zatwierdzanie, zapytania o KSeF, raporty finansowe itp.) i zwróć poprawny JSON.",
             },
             { role: "user", content: message },
           ],
@@ -274,7 +274,7 @@ async function parseWithAI(message: string): Promise<{ intent: Intent; mode: str
           "Content-Type": "application/json",
           Authorization: `Bearer ${openRouterKey}`,
           "HTTP-Referer": "http://localhost:3001",
-          "X-Title": "Magdalena KSeF AI",
+          "X-Title": "DopamiNETTO",
         },
         body: JSON.stringify({
           model: openRouterModel,
@@ -282,7 +282,7 @@ async function parseWithAI(message: string): Promise<{ intent: Intent; mode: str
             {
               role: "system",
               content:
-                "Jesteś inteligentnym asystentem w systemie księgowym Magdalena KSeF AI. Rozpoznaj intencję użytkownika (tworzenie faktur, dodawanie kontrahentów, dodawanie usług, oznaczanie jako opłacone, zatwierdzanie, zapytania o KSeF, raporty finansowe itp.) i zwróć poprawny JSON.",
+                "Jesteś inteligentnym asystentem w systemie księgowym DopamiNETTO. Rozpoznaj intencję użytkownika (tworzenie faktur, dodawanie kontrahentów, dodawanie usług, oznaczanie jako opłacone, zatwierdzanie, zapytania o KSeF, raporty finansowe itp.) i zwróć poprawny JSON.",
             },
             { role: "user", content: message },
           ],
@@ -314,7 +314,7 @@ async function parseWithAI(message: string): Promise<{ intent: Intent; mode: str
 }
 
 async function generateConversationalReply(message: string, contextSummary?: string): Promise<string | null> {
-  const systemPrompt = `Jesteś Magdalena AI — inteligentnym, życzliwym, profesjonalnym asystentem biznesowym, fakturowym i wykonawczym dla jednoosobowej działalności gospodarczej (Magdalena KSeF AI).
+  const systemPrompt = `Jesteś Asystentem DopamiNETTO — inteligentnym, życzliwym, profesjonalnym asystentem biznesowym, fakturowym i wykonawczym dla jednoosobowej działalności gospodarczej (DopamiNETTO).
 Rozmawiasz naturalnie, płynnie, pomocnie i po polsku dokładnie jak ChatGPT.
 Możesz nie tylko odpowiadać na pytania, ale także wykonywać operacje w systemie: dodawać kontrahentów, dodawać usługi, oznaczać faktury jako opłacone czy zatwierdzać faktury.
 Znasz polskie realia podatkowe (KSeF 2.0, PIT, VAT, skala, ryczałt, VATTAX).
@@ -362,7 +362,7 @@ ${contextSummary ? `Aktualny kontekst firmy:\n${contextSummary}` : ""}`;
           "Content-Type": "application/json",
           Authorization: `Bearer ${openRouterKey}`,
           "HTTP-Referer": "http://localhost:3001",
-          "X-Title": "Magdalena KSeF AI",
+          "X-Title": "DopamiNETTO",
         },
         body: JSON.stringify({
           model: openRouterModel,
