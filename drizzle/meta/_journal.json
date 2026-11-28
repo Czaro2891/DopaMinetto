@@ -8,6 +8,13 @@
       "when": 1795856121915,
       "tag": "0000_bizarre_maddog",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795901308104,
+      "tag": "0001_ksef_attempts",
+      "breakpoints": true
     }
   ]
 }

@@ -1,7 +1,9 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import dotenv from "dotenv";
+import { requireIsolatedDatabase } from "./isolated-db-guard.mjs";
 dotenv.config();
+requireIsolatedDatabase();
 
 import { db } from "../src/db/index";
 import { appSessions, appUsers } from "../src/db/schema";

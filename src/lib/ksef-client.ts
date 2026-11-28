@@ -30,6 +30,7 @@ export class KsefClient {
         Accept: "application/json",
       },
       cache: "no-store",
+      signal: AbortSignal.timeout(15000),
     });
 
     if (!res.ok) {
@@ -49,6 +50,7 @@ export class KsefClient {
     const res = await fetch(`${this.baseUrl}/security/public-key-certificates`, {
       headers: { Accept: "application/json" },
       cache: "no-store",
+      signal: AbortSignal.timeout(15000),
     });
 
     if (!res.ok) {
@@ -88,6 +90,7 @@ export class KsefClient {
         encryptedToken,
       }),
       cache: "no-store",
+      signal: AbortSignal.timeout(15000),
     });
 
     if (!authRes.ok) {
@@ -119,6 +122,7 @@ export class KsefClient {
         Accept: "application/json",
       },
       cache: "no-store",
+      signal: AbortSignal.timeout(15000),
     });
 
     if (!redeemRes.ok) {
@@ -146,6 +150,7 @@ export class KsefClient {
           Accept: "application/json",
         },
         cache: "no-store",
+        signal: AbortSignal.timeout(15000),
       });
 
       if (res.ok) {
@@ -193,6 +198,7 @@ export class KsefClient {
         },
       }),
       cache: "no-store",
+      signal: AbortSignal.timeout(15000),
     });
 
     if (!res.ok) {
@@ -218,7 +224,7 @@ export class KsefClient {
       encryptedInvoiceContent: string;
     }
   ): Promise<{ referenceNumber: string }> {
-    const res = await fetch(`${this.baseUrl}/sessions/online/${sessionReferenceNumber}/invoices`, {
+    const res = await fetch(`${this.baseUrl}/sessions/online/${encodeURIComponent(sessionReferenceNumber)}/invoices`, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${accessToken}`,
@@ -228,6 +234,7 @@ export class KsefClient {
       },
       body: JSON.stringify(pkg),
       cache: "no-store",
+      signal: AbortSignal.timeout(15000),
     });
 
     if (!res.ok) {
@@ -249,6 +256,7 @@ export class KsefClient {
         Accept: "application/json",
       },
       cache: "no-store",
+      signal: AbortSignal.timeout(15000),
     });
 
     if (!res.ok) {
@@ -261,13 +269,15 @@ export class KsefClient {
   /**
    * 7. Pobranie listy faktur w sesji (z nadanymi numerami KSeF)
    */
-  async getSessionInvoices(sessionReferenceNumber: string, accessToken: string) {
-    const res = await fetch(`${this.baseUrl}/sessions/${sessionReferenceNumber}/invoices`, {
+  async getSessionInvoices(sessionReferenceNumber: string, accessToken: string, continuationToken?: string) {
+    const res = await fetch(`${this.baseUrl}/sessions/${encodeURIComponent(sessionReferenceNumber)}/invoices?pageSize=100`, {
       headers: {
         Authorization: `Bearer ${accessToken}`,
         Accept: "application/json",
+        ...(continuationToken ? { "x-continuation-token": continuationToken } : {}),
       },
       cache: "no-store",
+      signal: AbortSignal.timeout(15000),
     });
 
     if (!res.ok) {
@@ -281,14 +291,16 @@ export class KsefClient {
    * 8. Zamknięcie sesji
    */
   async closeSession(sessionReferenceNumber: string, accessToken: string): Promise<void> {
-    await fetch(`${this.baseUrl}/sessions/online/${sessionReferenceNumber}/close`, {
+    const res = await fetch(`${this.baseUrl}/sessions/online/${encodeURIComponent(sessionReferenceNumber)}/close`, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${accessToken}`,
         Accept: "application/json",
       },
       cache: "no-store",
+      signal: AbortSignal.timeout(15000),
     });
+    if (!res.ok) throw new Error(`KSeF Close Session error HTTP ${res.status}`);
   }
 
   /**
@@ -300,13 +312,14 @@ export class KsefClient {
     accessToken: string
   ): Promise<string> {
     const res = await fetch(
-      `${this.baseUrl}/sessions/${sessionReferenceNumber}/invoices/${invoiceReferenceNumber}/upo`,
+      `${this.baseUrl}/sessions/${encodeURIComponent(sessionReferenceNumber)}/invoices/${encodeURIComponent(invoiceReferenceNumber)}/upo`,
       {
         headers: {
           Authorization: `Bearer ${accessToken}`,
           Accept: "application/xml",
         },
         cache: "no-store",
+        signal: AbortSignal.timeout(15000),
       }
     );
 

@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit",
     "test:unit": "npx tsx --test tests/money.test.mjs tests/fa3.test.mjs tests/crypto.test.mjs tests/security-settings.test.mjs",
     "test:integration": "npx tsx --test tests/tax-profile.test.mjs tests/assistant-and-export.test.mjs tests/overview.test.mjs",
+    "test:ksef": "npx tsx --test tests/ksef-attempts.test.mjs",
     "test": "npm run test:unit"
   },
   "dependencies": {

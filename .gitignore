@@ -6,6 +6,7 @@ coverage/
 .env.*
 !.env.example
 backups/
+evidence/ksef-test/
 *.log
 .DS_Store
 cookies.txt

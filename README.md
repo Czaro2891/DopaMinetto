@@ -2,7 +2,7 @@
 
 Prywatny panel do obsługi kontrahentów, przygotowywania szkiców faktur, rozliczeń i przekazywania zestawień do biura VATTAX. Aplikacja działa na Next.js, TypeScript, PostgreSQL i Drizzle ORM.
 
-> **Ważne — status produktu:** aplikacja ma działające uwierzytelnianie, PostgreSQL, CRUD kontrahentów/usług, szkice faktur, obliczenia, akceptację użytkownika, eksport CSV i techniczną integrację KSeF. **KSeF PROD jest domyślnie zablokowany**; aktywacja wymaga zmiennej serwerowej `ALLOW_KSEF_PROD=true`, jawnej aktywacji i drugiego potwierdzenia wysyłki. Przed użyciem produkcyjnym wymagany jest niezależny audyt bezpieczeństwa oraz testy integracyjne na własnej infrastrukturze.
+> **Ważne — status produktu:** wysyłka jest domyślnie wyłączona. Kod pozwala na wysyłkę wyłącznie do TEST/DEMO po ustawieniu `ALLOW_KSEF_SEND=true`; PROD pozostaje zablokowany. Jedna syntetyczna faktura została przyjęta w KSeF TEST z UPO 28.11.2026. Przed wdrożeniem wymagane są migracja bazy, dalsze testy i audyt.
 
 ## Status
 
@@ -15,9 +15,9 @@ Prywatny panel do obsługi kontrahentów, przygotowywania szkiców faktur, rozli
 | Asystent poleceń | CODE COMPLETE | OpenAI Structured Outputs po skonfigurowaniu klucza; bez klucza jawny tryb lokalnych reguł. Asystent nie wysyła dokumentów. |
 | XML FA(3) | CODE COMPLETE / XSD VERIFIED | Generator tworzy XML FA(3) w wariancie 3 (1-0E), który przechodzi oficjalną walidację schematem XSD MF (`src/lib/ksef-validator.ts`, test w `tests/fa3.test.mjs`). |
 | KSeF TEST — łączność | CHECK IMPLEMENTED | `POST /api/ksef/status` wykonuje `POST /auth/challenge`. Wynik testu w interfejsie dotyczy tylko łączności. |
-| KSeF — uwierzytelnienie, sesja i wysyłka | TEST-ONLY / wymaga weryfikacji właściciela | Integracja techniczna z oficjalnym API KSeF 2.0 istnieje, lecz nie jest dowodem gotowości produkcyjnej. Każde użycie TEST, DEMO i PROD wymaga własnych poświadczeń oraz walidacji na kontrolowanej infrastrukturze. |
+| KSeF — uwierzytelnienie, sesja i wysyłka | TEST/DEMO opt-in | Jedna trwała próba na fakturę; niepewny wynik wymaga uzgodnienia. PROD zablokowany. |
 | VATTAX | PARTIAL | Eksport miesięcznego CSV; XML/UPO dostępne przy fakturze tylko jeśli istnieją. Brak niepotwierdzonego API VATTAX. |
-| Testy | TEST VERIFIED po uruchomieniu opisanych komend | Testy kwot/NIP w `tests/money.test.mjs`; CI w `.github/workflows/ci.yml`. Test rzeczywistego KSeF TEST nie jest wykonany. |
+| Testy | TEST VERIFIED po uruchomieniu opisanych komend | Testy kwot/NIP, uzgadniania i pojedyncza syntetyczna faktura przyjęta w rzeczywistym KSeF TEST z UPO. |
 | Gotowość produkcyjna | NOT PRODUCTION READY | Wymaga ukończenia integracji KSeF, XSD, audytu bezpieczeństwa i testu na KSeF TEST. |
 | Aktywacja produkcyjna | NOT ACTIVATED | Brak wysyłki do PROD i brak zgody na operacje produkcyjne. |
 
@@ -91,7 +91,7 @@ Panel nasłuchuje domyślnie tylko na `127.0.0.1:3000`. Nie wystawiaj go bezpoś
 3. W **Ustawieniach firmy** uzupełnij sprzedawcę, rachunek i potwierdź status VAT po konsultacji z VATTAX. Bez potwierdzenia nie można zatwierdzić szkicu.
 4. Wybierz **Nowa faktura**, uzupełnij klienta, pozycje, termin i daty. Podgląd kwot używa całkowitoliczbowych groszy.
 5. Zapisz szkic. To nie jest wysyłka. Otwórz go, zweryfikuj treść i świadomie zatwierdź.
-6. XML roboczy jest dostępny po uzupełnieniu firmy i statusu VAT, ale nie przechodzi obecnie walidacji XSD. Wysyłka KSeF pokaże blokadę, nie pozoruje pozytywnej odpowiedzi.
+6. XML roboczy jest dostępny po uzupełnieniu danych. Test sprawdza przykładowy XML względem XSD; nie potwierdza poprawności wszystkich faktur. Wysyłka jest domyślnie wyłączona.
 7. W **Dla VATTAX** wybierz miesiąc i pobierz CSV. XML pobieraj indywidualnie; UPO jest niedostępne, dopóki nie ma rzeczywistego potwierdzenia KSeF.
 
 ## API aplikacji
@@ -111,7 +111,7 @@ Panel nasłuchuje domyślnie tylko na `127.0.0.1:3000`. Nie wystawiaj go bezpoś
 | `GET /api/invoices/:id/upo` | UPO, wyłącznie jeśli zapisano rzeczywiste UPO |
 | `POST /api/assistant` | interpretacja polecenia i kontrolowane wyszukiwanie |
 | `POST /api/ksef/status` | faktyczny test łączności przez oficjalny challenge |
-| `POST /api/ksef/submit` | celowo zwraca blokadę, nie wysyła dokumentu |
+| `POST /api/ksef/submit` | po jawnym włączeniu wysyła jednorazowo do TEST/DEMO; zapisuje próbę przed wysyłką |
 | `GET /api/export?month=RRRR-MM` | zestawienie CSV dla VATTAX |
 | `GET /api/health` | healthcheck bazy PostgreSQL |
 

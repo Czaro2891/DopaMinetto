@@ -1,9 +1,11 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import dotenv from "dotenv";
+import { requireIsolatedDatabase } from "./isolated-db-guard.mjs";
 import { unzipSync } from "fflate";
 
 dotenv.config();
+requireIsolatedDatabase();
 
 import { db } from "../src/db/index";
 import { appSessions, appUsers } from "../src/db/schema";
@@ -34,6 +36,16 @@ describe("VATTAX ZIP Export & AI Assistant Live HTTP Tests", () => {
     });
 
     sessionCookie = `magdalena_session=${token}`;
+  });
+
+  it("blocks KSeF submission when server opt-in is disabled", async () => {
+    const response = await fetch(`${BASE_URL}/api/ksef/submit`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: sessionCookie },
+      body: JSON.stringify({ invoiceId: "00000000-0000-4000-8000-000000000000", confirm: true }),
+    });
+    assert.equal(response.status, 409);
+    assert.equal((await response.json()).code, "KSEF_SEND_BLOCKED");
   });
 
   it("GET /api/export/zip returns valid ZIP archive with VAT register, XML, and compliance report", async () => {
@@ -145,8 +157,8 @@ describe("VATTAX ZIP Export & AI Assistant Live HTTP Tests", () => {
 
     assert.strictEqual(data.intent, "invoice_rejection_reason");
     assert.ok(data.reply.includes("005/2026"), "Must identify invoice number in reply");
-    assert.ok(data.reply.includes("440") || data.reply.includes("Duplikat faktury"), "Must diagnose 440 Duplikat faktury error");
-    assert.ok(data.reply.includes("Jak to naprawić"), "Must provide actionable troubleshooting guidance");
+    assert.ok(data.reply.includes("Nie znaleziono faktury"), "Unknown invoices must not be reported as rejected");
+    assert.equal(data.invoiceDetails, null);
   });
 
   it("POST /api/assistant proposes and executes 'add_customer' action", async () => {

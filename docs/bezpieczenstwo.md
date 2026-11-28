@@ -13,7 +13,7 @@
 - Dziennik audytowy dla konta, klientów, usług, ustawień, faktur i prób wysyłki.
 - Nagłówki CSP, `X-Frame-Options`, `nosniff`, Referrer-Policy, ograniczone Permissions Policy.
 - Klucz OpenAI czytany tylko z serwera; tekst polecenia trafia do API tylko przy jawnej konfiguracji klucza.
-- Wysyłka KSeF jest zablokowana; żadne sekrety KSeF nie są przyjmowane przez API klienta.
+- Wysyłka jest domyślnie zablokowana; po włączeniu ograniczona do TEST/DEMO. API ustawień przyjmuje token i szyfruje go po stronie serwera kluczem z konfiguracji.
 - CSV zabezpiecza pola przed typowymi formułami arkusza.
 
 ## Ograniczenia i ryzyka wymagające przeglądu

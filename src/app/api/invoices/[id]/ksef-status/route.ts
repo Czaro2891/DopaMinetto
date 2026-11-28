@@ -1,10 +1,12 @@
-import { eq } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { auditLogs, companySettings, invoices } from "@/db/schema";
+import { auditLogs, companySettings, invoices, ksefAttempts } from "@/db/schema";
 import { apiUser, badRequest, unauthorizedResponse } from "@/lib/api";
 import { csrfErrorResponse, isSameOriginRequest } from "@/lib/security";
 import { KsefClient, type KsefEnvironment } from "@/lib/ksef-client";
 import { decryptKsefToken, isKsefProdEnabled } from "@/lib/ksef-config";
+import { reconcileAttempt } from "@/lib/ksef-attempts";
+import { makeTransport } from "@/lib/ksef-transport";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +18,24 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const { id } = await context.params;
   const [invoice] = await db.select().from(invoices).where(eq(invoices.id, id)).limit(1);
   if (!invoice) return badRequest("Nie znaleziono faktury.", 404);
+
+  const table = await db.execute(sql`select to_regclass('public.ksef_attempts') is not null as present`);
+  const [attempt] = table.rows[0]?.present ? await db.select().from(ksefAttempts).where(eq(ksefAttempts.invoiceId, id)) : [];
+  if (attempt) {
+    if (!attempt.sessionReference) return Response.json({ status: "unknown", message: "Brak zapisanego numeru sesji. Próba pozostaje zablokowana i wymaga ręcznego wyjaśnienia." });
+    if (attempt.environment !== "TEST" && attempt.environment !== "DEMO" && attempt.environment !== "PROD") return badRequest("Nieznane środowisko próby.", 409);
+    if (attempt.environment === "PROD" && !isKsefProdEnabled()) return badRequest("Odpytanie KSeF PROD jest wyłączone.", 409);
+    const [settings] = await db.select().from(companySettings).where(eq(companySettings.id, 1));
+    if (!settings?.ksefToken || settings.nip !== attempt.sellerNip) return badRequest("Potrzebny jest token i zgodny NIP kontekstu użytego przy wysyłce.", 409);
+    try {
+      const token = decryptKsefToken(settings.ksefToken);
+      if (!token) return badRequest("Brak tokena KSeF.", 409);
+      const result = await reconcileAttempt(id, makeTransport(attempt.environment, attempt.sellerNip, token));
+      return Response.json({ status: result.state, ...result, message: result.state === "unknown" ? "Nie ustalono jednoznacznie wyniku. Ponowna wysyłka pozostaje zablokowana." : "Status sprawdzony w KSeF." });
+    } catch {
+      return Response.json({ status: "unknown", message: "Nie udało się sprawdzić statusu. Ponowna wysyłka pozostaje zablokowana." }, { status: 502 });
+    }
+  }
 
   if (!invoice.ksefReference) {
     return badRequest("Ta faktura nie została jeszcze przekazana do KSeF (brak numeru referencyjnego).", 400);
@@ -36,27 +56,23 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   }
 
   // Znajdujemy w logach audytowych numer sesji powiązany z tą fakturą
-  const [latestSubmitLog] = await db
-    .select()
-    .from(auditLogs)
-    .where(eq(auditLogs.action, "ksef.invoice_submitted"))
-    .orderBy(auditLogs.id)
-    .limit(10);
-
-  // Szukamy logu, którego entityId to invoice.id
   const matchingLogs = await db
     .select()
     .from(auditLogs)
-    .where(eq(auditLogs.entityId, invoice.id));
+    .where(and(eq(auditLogs.entityId, invoice.id), eq(auditLogs.action, "ksef.invoice_submitted")))
+    .orderBy(desc(auditLogs.createdAt));
   
   const submitLog = matchingLogs
-    .reverse()
-    .find((l) => l.action === "ksef.invoice_submitted" && (l.metadata as Record<string, string>)?.sessionReference);
+    .find((l) => l.metadata?.invoiceReference === invoice.ksefReference && l.metadata?.sessionReference);
 
   const sessionRef = (submitLog?.metadata as Record<string, string>)?.sessionReference;
   const invoiceRef = invoice.ksefReference;
 
-  const env = (settings.ksefEnvironment ?? "TEST") as KsefEnvironment;
+  const recordedEnvironment = submitLog?.metadata?.environment;
+  if (recordedEnvironment !== "TEST" && recordedEnvironment !== "DEMO" && recordedEnvironment !== "PROD") {
+    return badRequest("Nie można wiarygodnie ustalić środowiska wcześniejszej wysyłki. Sprawdź ją ręcznie w KSeF.", 409);
+  }
+  const env: KsefEnvironment = recordedEnvironment;
   if (env === "PROD" && !isKsefProdEnabled()) return badRequest("Odpytanie KSeF PROD jest wyłączone.", 409);
   const client = new KsefClient(env);
 

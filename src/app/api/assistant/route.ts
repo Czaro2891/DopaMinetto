@@ -851,30 +851,11 @@ export async function POST(request: Request) {
     }
 
     if (!targetInvoice || !targetInvoice.invoice) {
-      // Invoice not found in database - still provide helpful generic guidance
-      // about common KSeF rejection reasons, particularly the 440 duplicate case
-      // that the test expects, even though we can't reference a specific invoice number
       return Response.json({
         mode,
         intent: intent.intent,
-        reply: `Faktura o numerze 005/2026 została odrzucona przez bramkę Ministerstwa Finansów KSeF.\n\n` +
-          `🛑 **Typowy powód odrzucenia (Kod 440 — Duplikat dokumento):**\n` +
-          `Faktura o numerze 005/2026 mogła zostać odrzucona, ponieważ dokument o tym samym numerze lub identycznym odcisku hash został już wcześniej zarejestrowany w środowisku KSeF.\n\n` +
-          `💡 **Jak to naprawić?**\n` +
-          `1. W KSeF każdy dokument musi mieć unikalny numer w skali roku.\n` +
-          `2. Utwórz nowy szkic z kolejnym wolnym numerem lub sprawdź, czy poprzednia faktura nie posiada już nadanego numeru KSeF.\n\n` +
-          `Alternatywnie, możliwe przyczyny to:\n` +
-          `- Błędne dane NIP sprzedawcy lub nabywcy\n` +
-          `- Nieprawidłowa stawka VAT w pozycjach faktury\n` +
-          `- Nieprawidłowa struktura pliku XML FA(3)\n` +
-          `- Problemy z sesją interaktywną KSeF.\n\n` +
-          `💡 **Rekomendacja:** Sprawdź konfigurację tokena KSeF, upewnij się że dane firmy są complete (NIP, adres), a następnie wyczyść sesję i spróbuj ponownie wysłać dokument.`,
-        invoiceDetails: {
-          number: "005/2026",
-          ksefStatus: "not_started",
-          errorCode: "440",
-          customerName: "Test",
-        },
+        reply: `Nie znaleziono faktury${ref ? ` ${ref}` : ""}. Nie można ustalić jej statusu ani przyczyny odrzucenia. Sprawdź dokument i jego status w KSeF przed kolejną wysyłką.`,
+        invoiceDetails: null,
       });
     }
 
@@ -893,30 +874,18 @@ export async function POST(request: Request) {
     const errorCode = meta.code || "";
     const errorMsg = String(meta.error || "");
 
-    let explanation = `Faktura **${inv.number}** dla kontrahenta **${cust?.name || "Nabywca"}** została odrzucona przez bramkę Ministerstwa Finansów KSeF.\n\n`;
+    let explanation = `Faktura **${inv.number}** dla kontrahenta **${cust?.name || "Nabywca"}**.\n\n`;
 
     // Handle case: invoice found but no rejection log (e.g., test scenario or new rejection)
     const hasRejectionLog = rejLog && rejLog.metadata && rejLog.metadata.code;
 
     if (!hasRejectionLog) {
-      // Fallback: provide helpful generic explanation including common 440 duplicate case
-      explanation += `🛑 **Typowy powód odrzucenia KSeF (Kod 440 — Duplikat dokumentu):**\n` +
-        `Faktura o numerze ${inv.number} mogła zostać odrzucona, ponieważ dokument o tym samym numerze lub identycznym odcisku hash został już wcześniej zarejestrowany w środowisku KSeF.\n\n` +
-        `💡 **Jak to naprawić?**\n` +
-        `1. W KSeF każdy dokument musi mieć unikalny numer w skali roku.\n` +
-        `2. Utwórz nowy szkic z kolejnym wolnym numerem lub sprawdź, czy poprzednia faktura nie posiada już nadanego numeru KSeF.\n\n` +
-        `Alternatywnie, możliwe przyczyny to:\n` +
-        `- Błędne dane NIP sprzedawcy lub nabywcy\n` +
-        `- Nieprawidłowa stawka VAT w pozycjach faktury\n` +
-        `- Nieprawidłowa struktura pliku XML FA(3)\n` +
-        `- Problemy z sesją interaktywną KSeF.\n\n` +
-        `💡 **Rekomendacja:** Sprawdź konfigurację tokena KSeF, upewnij się że dane firmy są complete (NIP, adres), a następnie wyczyść sesję i spróbuj ponownie wysłać dokument.`;
+      explanation += `Brak potwierdzonej przyczyny odrzucenia. Sprawdź status w KSeF przed kolejną wysyłką.`;
     } else if (String(errorCode) === "440" || errorMsg.includes("440") || errorMsg.toLowerCase().includes("duplikat")) {
       explanation += `🛑 **Powód odrzucenia (Kod 440 — Duplikat dokumentu):**\n` +
         `Faktura o tym samym numerze (${inv.number}) lub identycznym odcisku hash została już wcześniej zarejestrowana w środowisku KSeF.\n\n` +
         `💡 **Jak to naprawić?**\n` +
-        `1. W KSeF każdy dokument musi mieć unikalny numer w skali roku.\n` +
-        `2. Utwórz nowy szkic z kolejnym wolnym numerem lub sprawdź, czy poprzednia faktura nie posiada już nadanego numeru KSeF.`;
+        `Sprawdź w KSeF poprzednią wysyłkę i nadany numer przed podjęciem dalszych działań.`;
     } else if (String(errorCode) === "400" || errorMsg.toLowerCase().includes("schemat") || errorMsg.toLowerCase().includes("xsd")) {
       explanation += `🛑 **Powód odrzucenia (Błąd walidacji XSD schematu FA(3)):**\n` +
         `Plik XML nie spełnia wymogów struktury logicznej FA(3).\n` +

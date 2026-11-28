@@ -143,6 +143,21 @@ export const invoices = pgTable(
   ],
 );
 
+// One irreversible claim per local invoice. Even a failed or interrupted attempt
+// remains recorded until an operator has established its outcome.
+export const ksefAttempts = pgTable("ksef_attempts", {
+  invoiceId: uuid("invoice_id").primaryKey().references(() => invoices.id, { onDelete: "restrict" }),
+  environment: varchar("environment", { length: 10 }).notNull(),
+  sellerNip: varchar("seller_nip", { length: 10 }).notNull(),
+  invoiceHash: varchar("invoice_hash", { length: 44 }).notNull(),
+  sessionReference: varchar("session_reference", { length: 100 }),
+  invoiceReference: varchar("invoice_reference", { length: 100 }),
+  state: varchar("state", { length: 24 }).notNull().default("claimed"),
+  statusCode: integer("status_code"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export const auditLogs = pgTable(
   "audit_logs",
   {
