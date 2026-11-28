@@ -1,4 +1,8 @@
-# MAGDALENA KSEF AI 1.0
+<p align="center">
+  <img src="./public/dopaminetto-logo.png" alt="DopaMinetto — logo" width="520">
+</p>
+
+# DopaMinetto
 
 Prywatny panel do obsługi kontrahentów, przygotowywania szkiców faktur, rozliczeń i przekazywania zestawień do biura VATTAX. Aplikacja działa na Next.js, TypeScript, PostgreSQL i Drizzle ORM.
 

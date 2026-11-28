@@ -1,5 +1,5 @@
 # RAPORT Z IMPLEMENTACJI: PRZEBUDOWA KROKU „PODATKI”
-## Projekt: Magdalena KSeF AI 0.4.0
+## Projekt: DopaMinetto (wcześniej Magdalena KSeF AI 0.4.0)
 **Data wykonania:** 2026-11-09  
 **Środowisko:** TEST (Development)
 

@@ -1,4 +1,4 @@
-# Bezpieczeństwo — MAGDALENA KSEF AI
+# Bezpieczeństwo — DopaMinetto
 
 ## Wdrożone środki
 

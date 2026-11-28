@@ -1,7 +1,7 @@
 # RAPORT WDROŻENIOWY — FAKTUPILOT OVERVIEW
 **Wersja:** 1.0  
 **Moduł:** Dashboard / Overview  
-**Produkt:** FaktuPilot (Magdalena KSeF AI 0.4.0)  
+**Produkt:** DopaMinetto (wcześniej FaktuPilot / Magdalena KSeF AI 0.4.0)
 **Data sporządzenia:** 2026-11-09T22:45:00+01:00  
 
 ---
