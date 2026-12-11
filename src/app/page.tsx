@@ -2594,6 +2594,7 @@ function InvoiceModal({
     String(editing?.invoice.paymentDays ?? prefill?.paymentDays ?? 14),
   );
   const [note, setNote] = useState(editing?.invoice.note ?? "");
+  const [recoveryNumber, setRecoveryNumber] = useState("");
   const initialLines: LineForm[] = editing?.invoice.items?.length
     ? editing.invoice.items.map((l) => ({
         description: l.description,
@@ -2685,6 +2686,7 @@ function InvoiceModal({
         saleDate,
         paymentDays: Number(paymentDays),
         note,
+        recoveryNumber: recoveryNumber.trim(),
         items: lines.map((line) => ({
           description: line.description,
           quantity: line.quantity,
@@ -2791,6 +2793,18 @@ function InvoiceModal({
               required
             />
           </label>
+          {!editing && (
+            <label className="field-label">
+              Przywróć usunięty numer (opcjonalnie)
+              <input
+                value={recoveryNumber}
+                onChange={(event) => setRecoveryNumber(event.target.value)}
+                placeholder="np. 002/2026"
+                pattern="\d{3,4}/20\d{2}"
+              />
+              <small className="field-help">Dostępne tylko dla numeru usuniętego wcześniej szkicu.</small>
+            </label>
+          )}
         </div>
         <div className="invoice-line-heading">
           <div>

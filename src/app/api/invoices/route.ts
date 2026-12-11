@@ -1,4 +1,4 @@
-import { desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { auditLogs, companySettings, customers, invoiceSequences, invoices } from "@/db/schema";
 import { apiUser, badRequest, unauthorizedResponse } from "@/lib/api";
@@ -53,10 +53,12 @@ export async function POST(request: Request) {
   const saleDate = isDate(data.saleDate) ? data.saleDate : issueDate;
   const paymentDays = Number(data.paymentDays ?? 14);
   const key = typeof data.idempotencyKey === "string" ? data.idempotencyKey : "";
+  const recoveryNumber = typeof data.recoveryNumber === "string" ? data.recoveryNumber.trim() : "";
   if (!/^[A-Za-z0-9-]{16,64}$/.test(key)) return badRequest("Brak prawidłowego klucza operacji. Odśwież formularz.");
   if (!customerId) return badRequest("Wybierz kontrahenta.");
   if (!Number.isInteger(paymentDays) || paymentDays < 0 || paymentDays > 365) return badRequest("Termin płatności musi wynosić od 0 do 365 dni.");
   if (!Array.isArray(data.items)) return badRequest("Dodaj co najmniej jedną pozycję.");
+  if (recoveryNumber && !/^\d{3,4}\/20\d{2}$/.test(recoveryNumber)) return badRequest("Numer odtwarzanego szkicu ma nieprawidłowy format.");
 
   const [customer] = await db.select({ id: customers.id }).from(customers).where(eq(customers.id, customerId)).limit(1);
   if (!customer) return badRequest("Nie znaleziono kontrahenta.", 404);
@@ -73,11 +75,20 @@ export async function POST(request: Request) {
       const [existing] = await tx.select().from(invoices).where(eq(invoices.idempotencyKey, key)).limit(1);
       if (existing) return { invoice: existing, duplicate: true };
 
-      const [sequence] = await tx.insert(invoiceSequences).values({ year, nextNumber: 2 })
-        .onConflictDoUpdate({ target: invoiceSequences.year, set: { nextNumber: sql`${invoiceSequences.nextNumber} + 1` } })
-        .returning({ next: invoiceSequences.nextNumber });
-      if (!sequence) throw new Error("Nie udało się przydzielić numeru faktury.");
-      const invoiceNumber = `${String(sequence.next - 1).padStart(3, "0")}/${year}`;
+      let invoiceNumber: string;
+      if (recoveryNumber) {
+        const [occupied] = await tx.select({ id: invoices.id }).from(invoices).where(eq(invoices.number, recoveryNumber)).limit(1);
+        if (occupied) throw new Error("Ten numer jest już używany.");
+        const deletions = await tx.select({ metadata: auditLogs.metadata }).from(auditLogs).where(and(eq(auditLogs.action, "invoice.draft_deleted"), eq(auditLogs.entityType, "invoice"))).orderBy(desc(auditLogs.createdAt)).limit(200);
+        if (!deletions.some((entry) => entry.metadata.number === recoveryNumber)) throw new Error("Można odtworzyć wyłącznie numer wcześniej usuniętego szkicu.");
+        invoiceNumber = recoveryNumber;
+      } else {
+        const [sequence] = await tx.insert(invoiceSequences).values({ year, nextNumber: 2 })
+          .onConflictDoUpdate({ target: invoiceSequences.year, set: { nextNumber: sql`${invoiceSequences.nextNumber} + 1` } })
+          .returning({ next: invoiceSequences.nextNumber });
+        if (!sequence) throw new Error("Nie udało się przydzielić numeru faktury.");
+        invoiceNumber = `${String(sequence.next - 1).padStart(3, "0")}/${year}`;
+      }
       const [invoice] = await tx.insert(invoices).values({
         number: invoiceNumber,
         customerId,
@@ -100,7 +111,7 @@ export async function POST(request: Request) {
         if (!duplicate) throw new Error("Nie udało się zapisać szkicu.");
         return { invoice: duplicate, duplicate: true };
       }
-      await tx.insert(auditLogs).values({ actorId: user.id, action: "invoice.draft_created", entityType: "invoice", entityId: invoice.id, metadata: { number: invoice.number, grossTotal: invoice.grossTotal } });
+      await tx.insert(auditLogs).values({ actorId: user.id, action: recoveryNumber ? "invoice.draft_restored" : "invoice.draft_created", entityType: "invoice", entityId: invoice.id, metadata: { number: invoice.number, grossTotal: invoice.grossTotal } });
       return { invoice, duplicate: false };
     });
     return Response.json(created.invoice, { status: created.duplicate ? 200 : 201 });
