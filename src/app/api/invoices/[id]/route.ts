@@ -3,9 +3,16 @@ import { db } from "@/db";
 import { auditLogs, companySettings, customers, invoices } from "@/db/schema";
 import { apiUser, badRequest, unauthorizedResponse } from "@/lib/api";
 import { csrfErrorResponse, isSameOriginRequest } from "@/lib/security";
-import { isValidPolishNip } from "@/lib/money";
+import { calculateInvoiceLines, isValidPolishNip, type DraftLineInput } from "@/lib/money";
 
 export const dynamic = "force-dynamic";
+
+const isDate = (value: unknown): value is string => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(new Date(`${value}T00:00:00.000Z`).getTime());
+const plusDays = (date: string, days: number) => {
+  const next = new Date(`${date}T00:00:00.000Z`);
+  next.setUTCDate(next.getUTCDate() + days);
+  return next.toISOString().slice(0, 10);
+};
 
 export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
   const user = await apiUser();
@@ -24,6 +31,25 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
   let data: Record<string, unknown>;
   try { data = await request.json() as Record<string, unknown>; } catch { return badRequest("Nieprawidłowy format danych."); }
   const action = data.action;
+
+  if (action === "update_draft") {
+    const [invoice] = await db.select().from(invoices).where(eq(invoices.id, id)).limit(1);
+    if (!invoice) return badRequest("Nie znaleziono faktury.", 404);
+    if (invoice.status !== "draft" || invoice.ksefStatus !== "not_started") return badRequest("Edytować można wyłącznie niezatwierdzony szkic.", 409);
+    const customerId = typeof data.customerId === "string" ? data.customerId : "";
+    const issueDate = isDate(data.issueDate) ? data.issueDate : "";
+    const saleDate = isDate(data.saleDate) ? data.saleDate : "";
+    const paymentDays = Number(data.paymentDays);
+    if (!customerId || !issueDate || !saleDate || !Number.isInteger(paymentDays) || paymentDays < 0 || paymentDays > 365 || !Array.isArray(data.items)) return badRequest("Uzupełnij poprawnie dane szkicu.");
+    const [customer] = await db.select({ id: customers.id }).from(customers).where(eq(customers.id, customerId)).limit(1);
+    if (!customer) return badRequest("Nie znaleziono kontrahenta.", 404);
+    let totals: ReturnType<typeof calculateInvoiceLines>;
+    try { totals = calculateInvoiceLines(data.items as DraftLineInput[]); } catch (error) { return badRequest(error instanceof Error ? error.message : "Nieprawidłowe pozycje faktury."); }
+    const note = typeof data.note === "string" ? data.note.trim().slice(0, 2000) : null;
+    const [saved] = await db.update(invoices).set({ customerId, issueDate, saleDate, dueDate: plusDays(issueDate, paymentDays), paymentDays, items: totals.lines, netTotal: totals.netTotal, vatTotal: totals.vatTotal, grossTotal: totals.grossTotal, note, updatedAt: new Date() }).where(eq(invoices.id, id)).returning();
+    await db.insert(auditLogs).values({ actorId: user.id, action: "invoice.draft_updated", entityType: "invoice", entityId: id, metadata: { number: invoice.number, grossTotal: saved.grossTotal } });
+    return Response.json(saved);
+  }
 
   if (action === "approve") {
     const result = await db.transaction(async (tx) => {
