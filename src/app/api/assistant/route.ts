@@ -68,6 +68,41 @@ type Intent = {
   reply: string;
 };
 
+type OpenAiResponse = {
+  output_text?: string;
+  output?: Array<{
+    type?: string;
+    content?: Array<{ type?: string; text?: string }>;
+  }>;
+};
+
+function responseText(response: OpenAiResponse): string | null {
+  if (typeof response.output_text === "string" && response.output_text.trim()) return response.output_text;
+  for (const item of response.output ?? []) {
+    for (const content of item.content ?? []) {
+      if (content.type === "output_text" && typeof content.text === "string" && content.text.trim()) return content.text;
+    }
+  }
+  return null;
+}
+
+async function createOpenAiResponse(body: Record<string, unknown>): Promise<OpenAiResponse | null> {
+  const apiKey = process.env.OPENAI_API_KEY?.trim();
+  if (!apiKey) return null;
+
+  const response = await fetch("https://api.openai.com/v1/responses", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${apiKey}`,
+    },
+    body: JSON.stringify(body),
+  });
+
+  if (!response.ok) return null;
+  return response.json() as Promise<OpenAiResponse>;
+}
+
 function localParse(message: string): Intent {
   const text = message.trim();
   const lower = text.toLocaleLowerCase("pl-PL");
@@ -223,36 +258,22 @@ async function parseWithAI(message: string): Promise<{ intent: Intent; mode: str
   if (openAiKey) {
     try {
       const openAiModel = process.env.OPENAI_MODEL?.trim() || "gpt-4o-mini";
-      const res = await fetch("https://api.openai.com/v1/chat/completions", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${openAiKey}`,
-        },
-        body: JSON.stringify({
-          model: openAiModel,
-          messages: [
-            {
-              role: "system",
-              content:
-                "Jesteś inteligentnym asystentem w systemie księgowym DopamiNETTO. Rozpoznaj intencję użytkownika (tworzenie faktur, dodawanie kontrahentów, dodawanie usług, oznaczanie jako opłacone, zatwierdzanie, zapytania o KSeF, raporty finansowe itp.) i zwróć poprawny JSON.",
-            },
-            { role: "user", content: message },
-          ],
-          response_format: {
+      const json = await createOpenAiResponse({
+        model: openAiModel,
+        instructions:
+          "Jesteś inteligentnym asystentem w systemie księgowym DopamiNETTO. Rozpoznaj intencję użytkownika (tworzenie faktur, dodawanie kontrahentów, dodawanie usług, oznaczanie jako opłacone, zatwierdzanie, zapytania o KSeF, raporty finansowe itp.) i zwróć poprawny JSON.",
+        input: message,
+        text: {
+          format: {
             type: "json_schema",
-            json_schema: {
-              name: "intent_parser",
-              strict: true,
-              schema,
-            },
+            name: "intent_parser",
+            strict: true,
+            schema,
           },
-        }),
+        },
       });
-
-      if (res.ok) {
-        const json = await res.json();
-        const content = json.choices?.[0]?.message?.content;
+      if (json) {
+        const content = responseText(json);
         if (content) {
           const parsed = JSON.parse(content) as Intent;
           return { intent: parsed, mode: "openai_structured" };
@@ -326,24 +347,13 @@ ${contextSummary ? `Aktualny kontekst firmy:\n${contextSummary}` : ""}`;
   if (openAiKey) {
     try {
       const openAiModel = process.env.OPENAI_MODEL?.trim() || "gpt-4o-mini";
-      const res = await fetch("https://api.openai.com/v1/chat/completions", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${openAiKey}`,
-        },
-        body: JSON.stringify({
-          model: openAiModel,
-          messages: [
-            { role: "system", content: systemPrompt },
-            { role: "user", content: message },
-          ],
-        }),
+      const json = await createOpenAiResponse({
+        model: openAiModel,
+        instructions: systemPrompt,
+        input: message,
       });
-
-      if (res.ok) {
-        const json = await res.json();
-        const text = json.choices?.[0]?.message?.content;
+      if (json) {
+        const text = responseText(json);
         if (text) return text;
       }
     } catch {
