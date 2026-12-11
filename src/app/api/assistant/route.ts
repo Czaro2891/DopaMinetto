@@ -90,17 +90,30 @@ async function createOpenAiResponse(body: Record<string, unknown>): Promise<Open
   const apiKey = process.env.OPENAI_API_KEY?.trim();
   if (!apiKey) return null;
 
-  const response = await fetch("https://api.openai.com/v1/responses", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${apiKey}`,
-    },
-    body: JSON.stringify(body),
-  });
+  try {
+    const response = await fetch("https://api.openai.com/v1/responses", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify(body),
+    });
 
-  if (!response.ok) return null;
-  return response.json() as Promise<OpenAiResponse>;
+    if (!response.ok) {
+      const error = await response.json().catch(() => null) as { error?: { code?: string; type?: string } } | null;
+      console.error("OpenAI Responses API request failed", {
+        status: response.status,
+        code: error?.error?.code,
+        type: error?.error?.type,
+      });
+      return null;
+    }
+    return response.json() as Promise<OpenAiResponse>;
+  } catch (error) {
+    console.error("OpenAI Responses API network error", error instanceof Error ? error.message : "unknown error");
+    return null;
+  }
 }
 
 function localParse(message: string): Intent {
