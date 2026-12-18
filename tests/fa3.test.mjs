@@ -53,3 +53,18 @@ test("generates XML FA(3) that passes official XSD schema validation", async () 
   assert.equal(validation.valid, true, "XML FA(3) must be 100% compliant with official Ministry of Finance XSD");
 });
 
+test("writes zw for a VAT-exempt line", () => {
+  const xml = buildFa3Xml({
+    number: "FV/2026/02/001",
+    issueDate: "2026-03-01",
+    saleDate: "2026-03-01",
+    dueDate: "2026-03-15",
+    netTotal: "500.00",
+    vatTotal: "0.00",
+    grossTotal: "500.00",
+    items: [{ description: "Usługa zwolniona", unit: "usł.", quantity: "1", unitPriceNet: "500.00", netAmount: "500.00", vatRate: 0, vatExempt: true, vatAmount: "0.00", grossAmount: "500.00" }],
+  }, { name: "Sprzedawca", nip: "5252899450", street: null, postalCode: null, city: null }, { name: "Nabywca", nip: "5252899450", street: null, postalCode: null, city: null });
+  assert.ok(xml.includes("<P_13_7>500.00</P_13_7>"));
+  assert.ok(xml.includes("<P_12>zw</P_12>"));
+});
+

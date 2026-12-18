@@ -19,6 +19,8 @@ export type InvoiceLine = {
   unit: string;
   unitPriceNet: string;
   vatRate: number;
+  /** True only when the line is VAT-exempt ("zw."), not merely 0% VAT. */
+  vatExempt?: boolean;
   netAmount: string;
   vatAmount: string;
   grossAmount: string;

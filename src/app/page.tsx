@@ -69,6 +69,7 @@ type InvoiceLine = {
   unit: string;
   unitPriceNet: string;
   vatRate: number;
+  vatExempt?: boolean;
   netAmount: string;
   vatAmount: string;
   grossAmount: string;
@@ -2579,6 +2580,7 @@ function InvoiceModal({
     unit: string;
     unitPriceNet: string;
     vatRate: string;
+    vatExempt: boolean;
     serviceId: string;
   };
   const [customerId, setCustomerId] = useState(
@@ -2601,7 +2603,8 @@ function InvoiceModal({
         quantity: l.quantity,
         unit: l.unit,
         unitPriceNet: l.unitPriceNet,
-        vatRate: String(l.vatRate),
+        vatRate: l.vatExempt ? "zw" : String(l.vatRate),
+        vatExempt: l.vatExempt === true,
         serviceId: "",
       }))
     : prefill?.lines && prefill.lines.length > 0
@@ -2614,6 +2617,7 @@ function InvoiceModal({
             l.vatRate === null || l.vatRate === undefined
               ? ""
               : String(l.vatRate),
+          vatExempt: false,
           serviceId: "",
         }))
       : [
@@ -2626,6 +2630,7 @@ function InvoiceModal({
               prefill?.vatRate === null || prefill?.vatRate === undefined
                 ? ""
                 : String(prefill.vatRate),
+            vatExempt: false,
             serviceId: "",
           },
         ];
@@ -2647,7 +2652,8 @@ function InvoiceModal({
           quantity: line.quantity,
           unit: line.unit,
           unitPriceNet: line.unitPriceNet,
-          vatRate: Number(line.vatRate),
+          vatRate: line.vatRate === "zw" ? 0 : Number(line.vatRate),
+          vatExempt: line.vatRate === "zw",
         })),
       );
     } catch {
@@ -2672,6 +2678,7 @@ function InvoiceModal({
       unit: service.unit,
       unitPriceNet: service.netPrice,
       vatRate: String(service.vatRate),
+      vatExempt: false,
     });
   }
   async function submit(event: FormEvent) {
@@ -2692,7 +2699,8 @@ function InvoiceModal({
           quantity: line.quantity,
           unit: line.unit,
           unitPriceNet: line.unitPriceNet,
-          vatRate: Number(line.vatRate),
+          vatRate: line.vatRate === "zw" ? 0 : Number(line.vatRate),
+          vatExempt: line.vatRate === "zw",
         })),
       };
       await requestJson<InvoiceListItem>(
@@ -2823,6 +2831,7 @@ function InvoiceModal({
                   unit: "usł.",
                   unitPriceNet: "",
                   vatRate: "",
+                  vatExempt: false,
                   serviceId: "",
                 },
               ])
@@ -2892,7 +2901,10 @@ function InvoiceModal({
                 aria-label="Stawka VAT"
                 value={line.vatRate}
                 onChange={(event) =>
-                  updateLine(index, { vatRate: event.target.value })
+                  updateLine(index, {
+                    vatRate: event.target.value,
+                    vatExempt: event.target.value === "zw",
+                  })
                 }
                 required
               >
@@ -2901,6 +2913,7 @@ function InvoiceModal({
                 <option value="8">8%</option>
                 <option value="5">5%</option>
                 <option value="0">0%</option>
+                <option value="zw">zw.</option>
               </select>
               <strong>
                 {(() => {
@@ -2910,7 +2923,8 @@ function InvoiceModal({
                         description: line.description || "x",
                         quantity: line.quantity,
                         unitPriceNet: line.unitPriceNet || "0",
-                        vatRate: Number(line.vatRate || 0),
+                        vatRate: line.vatRate === "zw" ? 0 : Number(line.vatRate || 0),
+                        vatExempt: line.vatRate === "zw",
                       },
                     ]);
                     return formatMoney(amount.netTotal);
@@ -3277,7 +3291,7 @@ function InvoiceDetailModal({
                     {line.quantity} {line.unit}
                   </td>
                   <td>{formatMoney(line.unitPriceNet)}</td>
-                  <td>{line.vatRate}%</td>
+                  <td>{line.vatExempt ? "zw." : `${line.vatRate}%`}</td>
                   <td>{formatMoney(line.netAmount)}</td>
                   <td>{formatMoney(line.grossAmount)}</td>
                 </tr>

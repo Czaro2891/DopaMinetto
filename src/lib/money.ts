@@ -6,6 +6,7 @@ export type DraftLineInput = {
   unit?: string;
   unitPriceNet: string | number;
   vatRate: number;
+  vatExempt?: boolean;
 };
 
 export function parseDecimalToMinor(value: string | number): bigint {
@@ -52,7 +53,8 @@ export function calculateInvoiceLines(input: DraftLineInput[]): {
   const lines = input.map((line) => {
     const description = String(line.description ?? "").trim();
     if (!description || description.length > 256) throw new Error("Opis usługi jest wymagany (maks. 256 znaków).");
-    if (![0, 5, 8, 23].includes(line.vatRate)) throw new Error("Nieobsługiwana stawka VAT. Dostępne stawki: 23%, 8%, 5% i 0%.");
+    if (![0, 5, 8, 23].includes(line.vatRate)) throw new Error("Nieobsługiwana stawka VAT. Dostępne stawki: 23%, 8%, 5%, 0% i zw.");
+    if (line.vatExempt === true && line.vatRate !== 0) throw new Error('Stawka „zw.” jest dostępna wyłącznie dla pozycji bez VAT.');
     const quantity = parseQuantityToThousandths(line.quantity);
     const unitPriceNet = parseDecimalToMinor(line.unitPriceNet);
     const net = roundHalfUp(unitPriceNet * quantity, BigInt(1000));
@@ -65,6 +67,7 @@ export function calculateInvoiceLines(input: DraftLineInput[]): {
       unit: String(line.unit ?? "usł.").trim().slice(0, 32) || "usł.",
       unitPriceNet: minorToDecimal(unitPriceNet),
       vatRate: line.vatRate,
+      ...(line.vatExempt === true ? { vatExempt: true } : {}),
       netAmount: minorToDecimal(net),
       vatAmount: minorToDecimal(vat),
       grossAmount: minorToDecimal(net + vat),

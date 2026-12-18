@@ -32,23 +32,24 @@ function addressXml(party: Party): string {
 }
 
 export function buildFa3Xml(invoice: Fa3InvoiceInput, seller: Party, buyer: Party): string {
-  const grouped = new Map<number, { net: bigint; vat: bigint }>();
+  const grouped = new Map<string, { net: bigint; vat: bigint }>();
   for (const line of invoice.items) {
-    const current = grouped.get(line.vatRate) ?? { net: 0n, vat: 0n };
+    const rate = line.vatExempt ? "zw" : String(line.vatRate);
+    const current = grouped.get(rate) ?? { net: 0n, vat: 0n };
     current.net += parseDecimalToMinor(line.netAmount);
     current.vat += parseDecimalToMinor(line.vatAmount);
-    grouped.set(line.vatRate, current);
+    grouped.set(rate, current);
   }
-  const totals = [...grouped.entries()].sort((a, b) => b[0] - a[0]);
+  const totals = [...grouped.entries()].sort(([a], [b]) => Number(b) - Number(a));
   const value = (minor: bigint) => `${minor / 100n}.${String(minor % 100n).padStart(2, "0")}`;
   const summary = totals
     .map(([rate, total]) => {
-      const index = rate === 23 ? 1 : rate === 8 ? 2 : rate === 5 ? 3 : rate === 0 ? 6 : 7;
-      return `<P_13_${index}>${value(total.net)}</P_13_${index}>${rate > 0 ? `<P_14_${index}>${value(total.vat)}</P_14_${index}>` : ""}`;
+      const index = rate === "23" ? 1 : rate === "8" ? 2 : rate === "5" ? 3 : rate === "0" ? 6 : 7;
+      return `<P_13_${index}>${value(total.net)}</P_13_${index}>${Number(rate) > 0 ? `<P_14_${index}>${value(total.vat)}</P_14_${index}>` : ""}`;
     })
     .join("");
   const rows = invoice.items
-    .map((line, index) => `<FaWiersz><NrWierszaFa>${index + 1}</NrWierszaFa><P_7>${esc(line.description)}</P_7><P_8A>${esc(line.unit)}</P_8A><P_8B>${esc(line.quantity)}</P_8B><P_9A>${money(line.unitPriceNet)}</P_9A><P_11>${money(line.netAmount)}</P_11><P_12>${line.vatRate}</P_12></FaWiersz>`)
+    .map((line, index) => `<FaWiersz><NrWierszaFa>${index + 1}</NrWierszaFa><P_7>${esc(line.description)}</P_7><P_8A>${esc(line.unit)}</P_8A><P_8B>${esc(line.quantity)}</P_8B><P_9A>${money(line.unitPriceNet)}</P_9A><P_11>${money(line.netAmount)}</P_11><P_12>${line.vatExempt ? "zw" : line.vatRate}</P_12></FaWiersz>`)
     .join("");
   const sellerXml = `<Podmiot1><DaneIdentyfikacyjne><NIP>${esc(seller.nip)}</NIP><Nazwa>${esc(seller.name)}</Nazwa></DaneIdentyfikacyjne>${addressXml(seller)}</Podmiot1>`;
   const buyerXml = `<Podmiot2><DaneIdentyfikacyjne>${buyer.nip ? `<NIP>${esc(buyer.nip)}</NIP>` : ""}<Nazwa>${esc(buyer.name)}</Nazwa></DaneIdentyfikacyjne>${addressXml(buyer)}<JST>2</JST><GV>2</GV></Podmiot2>`;

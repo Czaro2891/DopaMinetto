@@ -21,6 +21,18 @@ test("line rounding is half-up and totals are summed from rounded lines", () => 
   assert.equal(result.grossTotal, "24.61");
 });
 
+test("keeps VAT exemption distinct from an ordinary 0% rate", () => {
+  const result = calculateInvoiceLines([
+    { description: "Usługa zwolniona", quantity: "1", unitPriceNet: "500", vatRate: 0, vatExempt: true },
+  ]);
+  assert.equal(result.lines[0].vatRate, 0);
+  assert.equal(result.lines[0].vatExempt, true);
+  assert.equal(result.vatTotal, "0.00");
+  assert.throws(() => calculateInvoiceLines([
+    { description: "Nieprawidłowa", quantity: "1", unitPriceNet: "10", vatRate: 23, vatExempt: true },
+  ]));
+});
+
 test("rejects malformed amounts, unsupported rates and empty invoices", () => {
   assert.throws(() => parseDecimalToMinor("1.001"));
   assert.throws(() => calculateInvoiceLines([]));
