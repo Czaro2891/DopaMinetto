@@ -3323,6 +3323,12 @@ function InvoiceDetailModal({
           <span>
             <Icon name="bank" size={16} /> Płatność przelewem
           </span>
+          {settings.bankAccount && (
+            <span className="invoice-payment-account">
+              <small>Rachunek do płatności</small>
+              <b>{settings.bankAccount}</b>
+            </span>
+          )}
           <span>Status: {statusLabel(invoice.paymentStatus)}</span>
         </div>
         {invoice.ksefNumber && (
